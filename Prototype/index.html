@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GETMECH — AI Powered Roadside Assistance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{
+  --black:#08090a;
+  --charcoal:#111314;
+  --panel:#15181a;
+  --line:rgba(255,255,255,0.08);
+  --neon:#7CFF4D;
+  --neon-dim:#4fcb2a;
+  --neon-glow:rgba(124,255,77,0.35);
+  --white:#F5F6F4;
+  --muted:#93999a;
+  --muted-2:#63696a;
+  --danger:#ff6b5b;
+  --radius:18px;
+  --radius-sm:10px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--black);
+  color:var(--white);
+  font-family:'Inter',sans-serif;
+  overflow-x:hidden;
+  cursor:default;
+}
+::selection{background:var(--neon); color:#08090a;}
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-track{background:var(--black);}
+::-webkit-scrollbar-thumb{background:#26292a; border-radius:8px;}
+
+h1,h2,h3,h4,.display{font-family:'Space Grotesk',sans-serif; letter-spacing:-0.02em;}
+.mono{font-family:'JetBrains Mono',monospace;}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--neon);
+  display:flex; align-items:center; gap:8px;
+}
+.eyebrow::before{content:''; width:6px; height:6px; border-radius:50%; background:var(--neon); box-shadow:0 0 8px var(--neon-glow); display:inline-block;}
+
+a{color:inherit; text-decoration:none;}
+button{font-family:inherit; cursor:pointer; border:none;}
+
+/* ---------- Layout shells ---------- */
+.page{display:none;}
+.page.active{display:block; animation:pageIn .5s ease both;}
+@keyframes pageIn{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
+
+section{padding:110px 8vw;}
+.section-tight{padding:70px 8vw;}
+.container{max-width:1280px; margin:0 auto;}
+.section-head{max-width:640px; margin-bottom:56px;}
+.section-head h2{font-size:clamp(28px,4vw,46px); font-weight:600; margin-top:14px; line-height:1.1;}
+.section-head p{color:var(--muted); margin-top:16px; font-size:16px; line-height:1.6;}
+
+/* ---------- Nav ---------- */
+#nav{
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 8vw;
+  background:rgba(8,9,10,0.55);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);
+  transition:padding .3s ease;
+}
+.logo{display:flex; align-items:center; gap:10px; cursor:pointer;}
+.logo svg{width:34px; height:34px;}
+.logo-text{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:20px; letter-spacing:-0.01em;}
+.logo-text span{color:var(--neon);}
+#nav-links{display:flex; gap:2px; align-items:center;}
+#nav-links button{
+  background:none; color:var(--muted); font-size:13.5px; font-weight:500;
+  padding:9px 15px; border-radius:99px; transition:all .25s ease; position:relative;
+}
+#nav-links button:hover{color:var(--white);}
+#nav-links button.active{color:var(--black); background:var(--neon);}
+.nav-cta{
+  background:transparent; border:1px solid var(--line) !important; color:var(--white) !important;
+  padding:10px 20px !important; border-radius:99px; font-weight:600 !important; font-size:13.5px !important;
+  display:flex; align-items:center; gap:8px;
+}
+.nav-cta:hover{border-color:var(--neon) !important; box-shadow:0 0 20px var(--neon-glow);}
+#nav-toggle{display:none;}
+
+/* ---------- Buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  padding:15px 28px; border-radius:99px; font-weight:600; font-size:14.5px;
+  transition:all .25s cubic-bezier(.2,.8,.2,1);
+}
+.btn-primary{background:var(--neon); color:#08090a;}
+.btn-primary:hover{transform:translateY(-2px); box-shadow:0 10px 30px var(--neon-glow);}
+.btn-ghost{background:rgba(255,255,255,0.04); color:var(--white); border:1px solid var(--line);}
+.btn-ghost:hover{background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.2);}
+
+/* ---------- Glass card ---------- */
+.glass{
+  background:linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  backdrop-filter:blur(10px);
+}
+.glass:hover{border-color:rgba(124,255,77,0.35);}
+
+/* ---------- Hero ---------- */
+#hero{
+  position:relative; min-height:100vh; display:flex; align-items:center;
+  padding:140px 8vw 80px; overflow:hidden;
+}
+#hero-canvas{position:absolute; inset:0; z-index:0; opacity:0.9;}
+.hero-vignette{position:absolute; inset:0; z-index:1; background:radial-gradient(ellipse 80% 60% at 50% 30%, transparent 0%, var(--black) 85%);pointer-events:none;}
+.hero-inner{position:relative; z-index:2; max-width:1280px; margin:0 auto; width:100%;}
+.hero-badge{
+  display:inline-flex; align-items:center; gap:8px; padding:7px 16px; border-radius:99px;
+  border:1px solid var(--line); background:rgba(124,255,77,0.06); font-size:12.5px; color:var(--neon);
+  font-family:'JetBrains Mono',monospace; margin-bottom:26px;
+}
+h1.hero-title{
+  font-size:clamp(40px,6.4vw,88px); font-weight:600; line-height:1.02; max-width:900px;
+}
+h1.hero-title .g{color:var(--neon);}
+.hero-sub{
+  color:var(--muted); font-size:17px; line-height:1.7; max-width:560px; margin-top:26px;
+}
+.hero-actions{display:flex; gap:14px; margin-top:38px; flex-wrap:wrap;}
+.hero-stats{display:flex; gap:44px; margin-top:70px; flex-wrap:wrap;}
+.hero-stat .num{font-family:'Space Grotesk',sans-serif; font-size:32px; font-weight:700; color:var(--white);}
+.hero-stat .num span{color:var(--neon);}
+.hero-stat .label{color:var(--muted-2); font-size:12.5px; margin-top:4px; font-family:'JetBrains Mono',monospace; letter-spacing:0.04em;}
+
+/* ---------- Marquee ---------- */
+.marquee-wrap{border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:22px 0; overflow:hidden; position:relative;}
+.marquee{display:flex; gap:60px; white-space:nowrap; animation:scroll 26s linear infinite; width:max-content;}
+.marquee span{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--muted-2); letter-spacing:0.08em; text-transform:uppercase;}
+.marquee span b{color:var(--neon); font-weight:500;}
+@keyframes scroll{from{transform:translateX(0);} to{transform:translateX(-50%);}}
+
+/* ---------- Scenario cards ---------- */
+.scenario-scroll{display:flex; gap:18px; overflow-x:auto; padding-bottom:12px; scrollbar-width:none;}
+.scenario-scroll::-webkit-scrollbar{display:none;}
+.scenario-card{
+  min-width:260px; flex:0 0 auto; border-radius:var(--radius); padding:24px; height:300px;
+  display:flex; flex-direction:column; justify-content:flex-end; position:relative; overflow:hidden;
+  border:1px solid var(--line); transition:transform .35s ease;
+}
+.scenario-card:hover{transform:translateY(-6px);}
+.scenario-card .icon{position:absolute; top:22px; left:22px; font-size:26px; opacity:0.9;}
+.scenario-card .tag{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--neon); text-transform:uppercase; letter-spacing:0.08em;}
+.scenario-card h4{font-size:19px; margin-top:8px; font-weight:600;}
+.scenario-card::before{content:''; position:absolute; inset:0; background:var(--bgimg); opacity:0.35; z-index:-1;}
+
+/* ---------- Grid utilities ---------- */
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+.grid-4{display:grid; grid-template-columns:repeat(4,1fr); gap:18px;}
+@media(max-width:980px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr 1fr;}}
+@media(max-width:640px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+/* ---------- Feature card ---------- */
+.feature-card{padding:28px; border-radius:var(--radius); transition:all .3s ease;}
+.feature-card:hover{transform:translateY(-4px);}
+.feature-icon{
+  width:44px; height:44px; border-radius:12px; background:rgba(124,255,77,0.1);
+  display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:18px;
+  border:1px solid rgba(124,255,77,0.2);
+}
+.feature-card h4{font-size:17px; font-weight:600; margin-bottom:8px;}
+.feature-card p{font-size:14px; color:var(--muted); line-height:1.6;}
+
+/* ---------- How it works ---------- */
+.flow{display:flex; align-items:flex-start; gap:0; overflow-x:auto; padding-bottom:10px;}
+.flow-step{flex:1; min-width:180px; text-align:left; position:relative; padding-right:24px;}
+.flow-num{font-family:'JetBrains Mono',monospace; color:var(--neon); font-size:13px; margin-bottom:14px; display:block;}
+.flow-step h5{font-size:16px; font-weight:600; margin-bottom:6px;}
+.flow-step p{font-size:13px; color:var(--muted);}
+.flow-arrow{position:absolute; top:6px; right:-4px; color:var(--muted-2); font-size:18px;}
+@media(max-width:900px){.flow{flex-direction:column; gap:28px;} .flow-arrow{display:none;}}
+
+/* ---------- Live map ---------- */
+.map-wrap{
+  position:relative; border-radius:24px; overflow:hidden; border:1px solid var(--line);
+  height:460px; background:
+    radial-gradient(circle at 30% 30%, rgba(124,255,77,0.08), transparent 50%),
+    linear-gradient(160deg,#0d0f10,#0a0b0c);
+}
+.map-grid{position:absolute; inset:0; background-image:linear-gradient(rgba(124,255,77,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(124,255,77,0.06) 1px, transparent 1px); background-size:38px 38px; mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 90%);}
+.pin{position:absolute; transform:translate(-50%,-100%);}
+.pin-dot{width:14px; height:14px; border-radius:50%; box-shadow:0 0 0 6px rgba(124,255,77,0.15);}
+.pin.you .pin-dot{background:#fff;}
+.pin.mech .pin-dot{background:var(--neon);}
+.pin-label{font-family:'JetBrains Mono',monospace; font-size:10.5px; margin-top:6px; background:rgba(0,0,0,0.6); padding:3px 8px; border-radius:6px; white-space:nowrap; border:1px solid var(--line);}
+.route-line{position:absolute; stroke:var(--neon); stroke-width:2; fill:none; stroke-dasharray:6 6; opacity:0.7;}
+.map-hud{position:absolute; bottom:20px; left:20px; right:20px; display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+.hud-card{padding:14px 18px; min-width:140px;}
+.hud-card .l{font-size:11px; color:var(--muted-2); font-family:'JetBrains Mono',monospace; text-transform:uppercase;}
+.hud-card .v{font-size:20px; font-weight:700; font-family:'Space Grotesk',sans-serif; margin-top:2px;}
+
+/* ---------- Chat ---------- */
+.chat-shell{max-width:480px; margin:0 auto; border-radius:26px; overflow:hidden; height:640px; display:flex; flex-direction:column;}
+.chat-head{padding:18px 22px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line);}
+.chat-avatar{width:38px; height:38px; border-radius:50%; background:var(--neon); display:flex; align-items:center; justify-content:center; color:#08090a; font-weight:700;}
+.chat-body{flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px;}
+.bubble{max-width:80%; padding:12px 16px; border-radius:16px; font-size:14px; line-height:1.5; animation:bubbleIn .35s ease both;}
+@keyframes bubbleIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+.bubble.ai{background:rgba(255,255,255,0.06); align-self:flex-start; border-bottom-left-radius:4px;}
+.bubble.user{background:var(--neon); color:#08090a; align-self:flex-end; border-bottom-right-radius:4px; font-weight:500;}
+.chat-options{display:flex; gap:8px; padding:0 20px 18px; flex-wrap:wrap;}
+.chat-opt{padding:9px 16px; border-radius:99px; border:1px solid var(--line); background:rgba(255,255,255,0.04); font-size:13px; color:var(--white); transition:all .2s;}
+.chat-opt:hover{border-color:var(--neon); color:var(--neon);}
+.typing{display:flex; gap:4px; padding:12px 16px; background:rgba(255,255,255,0.06); border-radius:16px; align-self:flex-start; width:fit-content;}
+.typing span{width:6px; height:6px; border-radius:50%; background:var(--muted); animation:blink 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;} .typing span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,60%,100%{opacity:0.3;} 30%{opacity:1;}}
+
+/* ---------- Pricing ---------- */
+.price-card{padding:32px; border-radius:var(--radius); position:relative;}
+.price-card.hl{border-color:var(--neon); box-shadow:0 0 40px rgba(124,255,77,0.12);}
+.price-card .badge{position:absolute; top:-12px; right:24px; background:var(--neon); color:#08090a; font-size:11px; font-weight:700; padding:5px 12px; border-radius:99px; font-family:'JetBrains Mono',monospace;}
+.price-amt{font-family:'Space Grotesk',sans-serif; font-size:38px; font-weight:700; margin:18px 0 4px;}
+.price-amt span{font-size:14px; color:var(--muted); font-weight:400;}
+.price-list{margin:22px 0; display:flex; flex-direction:column; gap:11px;}
+.price-list li{list-style:none; font-size:13.5px; color:var(--muted); display:flex; gap:9px; align-items:flex-start;}
+.price-list li::before{content:'✓'; color:var(--neon); font-weight:700;}
+
+/* ---------- Chart bars ---------- */
+.bar-chart{display:flex; align-items:flex-end; gap:14px; height:220px; padding-top:20px;}
+.bar-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:10px; height:100%; justify-content:flex-end;}
+.bar{width:100%; border-radius:6px 6px 0 0; background:linear-gradient(180deg, var(--neon), var(--neon-dim)); position:relative; transition:all 1s cubic-bezier(.2,.8,.2,1); box-shadow:0 0 20px rgba(124,255,77,0.15);}
+.bar-val{font-size:11px; font-family:'JetBrains Mono',monospace; color:var(--muted); position:absolute; top:-20px; left:0; right:0; text-align:center;}
+.bar-label{font-size:11px; color:var(--muted-2); font-family:'JetBrains Mono',monospace;}
+
+/* ---------- Timeline / roadmap ---------- */
+.timeline{position:relative; padding-left:32px; border-left:1px solid var(--line);}
+.tl-item{position:relative; padding-bottom:44px;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-dot{position:absolute; left:-37px; top:2px; width:12px; height:12px; border-radius:50%; background:var(--black); border:2px solid var(--neon); box-shadow:0 0 10px var(--neon-glow);}
+.tl-item h5{font-size:17px; font-weight:600;}
+.tl-item .when{font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--neon); text-transform:uppercase; margin-bottom:6px; display:block;}
+.tl-item p{color:var(--muted); font-size:13.5px; margin-top:6px; max-width:520px;}
+
+/* ---------- Team ---------- */
+.team-card{padding:22px; border-radius:var(--radius); text-align:left;}
+.team-avatar{width:100%; aspect-ratio:1; border-radius:14px; background:linear-gradient(150deg,#1c1f20,#0d0e0f); display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-size:30px; color:var(--neon); margin-bottom:16px; border:1px solid var(--line);}
+.team-card h5{font-size:15.5px; font-weight:600;}
+.team-card .role{color:var(--neon); font-size:12px; font-family:'JetBrains Mono',monospace; margin-top:3px;}
+
+/* ---------- Testimonials ---------- */
+.testi-card{padding:26px; border-radius:var(--radius);}
+.testi-tag{display:inline-block; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted-2); border:1px solid var(--line); padding:3px 9px; border-radius:6px; margin-bottom:16px; text-transform:uppercase; letter-spacing:0.05em;}
+.testi-card p{font-size:14.5px; line-height:1.65; color:#d8dad8; font-style:italic;}
+.testi-who{margin-top:18px; display:flex; align-items:center; gap:10px;}
+.testi-avatar{width:34px; height:34px; border-radius:50%; background:#20242a; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:var(--neon);}
+.testi-who .name{font-size:13.5px; font-weight:600;}
+.testi-who .role{font-size:11.5px; color:var(--muted-2);}
+
+/* ---------- FAQ ---------- */
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-q{padding:22px 0; display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-size:16px; font-weight:500;}
+.faq-q .plus{font-size:20px; color:var(--neon); transition:transform .3s ease;}
+.faq-item.open .plus{transform:rotate(45deg);}
+.faq-a{max-height:0; overflow:hidden; transition:max-height .35s ease;}
+.faq-a p{padding-bottom:22px; color:var(--muted); font-size:14px; line-height:1.6; max-width:640px;}
+
+/* ---------- Contact ---------- */
+.form-field{margin-bottom:16px;}
+.form-field label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:8px; font-family:'JetBrains Mono',monospace; text-transform:uppercase; letter-spacing:0.04em;}
+.form-field input, .form-field textarea{
+  width:100%; padding:13px 16px; border-radius:10px; background:rgba(255,255,255,0.03);
+  border:1px solid var(--line); color:var(--white); font-family:inherit; font-size:14px;
+}
+.form-field input:focus, .form-field textarea:focus{outline:none; border-color:var(--neon);}
+
+/* ---------- Footer ---------- */
+footer{border-top:1px solid var(--line); padding:60px 8vw 30px;}
+.foot-top{display:flex; justify-content:space-between; flex-wrap:wrap; gap:40px; margin-bottom:40px;}
+.foot-cols{display:flex; gap:70px; flex-wrap:wrap;}
+.foot-col h6{font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted-2); margin-bottom:14px; font-family:'JetBrains Mono',monospace;}
+.foot-col a{display:block; font-size:14px; color:var(--muted); margin-bottom:10px;}
+.foot-col a:hover{color:var(--neon);}
+.foot-bottom{display:flex; justify-content:space-between; padding-top:24px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted-2); flex-wrap:wrap; gap:10px;}
+
+/* ---------- misc ---------- */
+.center-cta{text-align:center; padding:100px 8vw; margin:0 8vw 100px; border-radius:32px; background:radial-gradient(circle at 50% 0%, rgba(124,255,77,0.08), transparent 60%); border:1px solid var(--line);}
+.center-cta h2{font-size:clamp(28px,4vw,44px); font-weight:600; max-width:640px; margin:14px auto 30px;}
+.tag-pill{display:inline-block; padding:6px 14px; border-radius:99px; background:rgba(255,255,255,0.05); border:1px solid var(--line); font-size:12px; color:var(--muted); margin:4px;}
+.disclaimer{font-size:11.5px; color:var(--muted-2); font-family:'JetBrains Mono',monospace; margin-top:8px;}
+.page-hero{padding:150px 8vw 60px;}
+.page-hero h1{font-size:clamp(32px,5vw,60px); font-weight:600; max-width:800px;}
+.page-hero p{color:var(--muted); font-size:16px; max-width:560px; margin-top:18px; line-height:1.6;}
+.two-col{display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center;}
+@media(max-width:900px){.two-col{grid-template-columns:1fr;}}
+
+@media(max-width:900px){
+  #nav-links{display:none;}
+  section{padding:80px 6vw;}
+  .hero-stats{gap:28px;}
+}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="logo" onclick="goPage('home')">
+    <svg viewBox="0 0 48 48" fill="none">
+      <rect width="48" height="48" rx="12" fill="#7CFF4D"/>
+      <path d="M14 30 L20 30 L22 24 L26 34 L29 20 L32 26 L36 26" stroke="#08090a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+    <div class="logo-text">GET<span>MECH</span></div>
+  </div>
+  <div id="nav-links">
+    <button data-page="home" class="active" onclick="goPage('home')">Home</button>
+    <button data-page="about" onclick="goPage('about')">About</button>
+    <button data-page="features" onclick="goPage('features')">Features</button>
+    <button data-page="ai" onclick="goPage('ai')">AI Assistant</button>
+    <button data-page="network" onclick="goPage('network')">Network</button>
+    <button data-page="pricing" onclick="goPage('pricing')">Pricing</button>
+    <button data-page="business" onclick="goPage('business')">Business</button>
+    <button data-page="investors" onclick="goPage('investors')">Investors</button>
+    <button data-page="contact" onclick="goPage('contact')">Contact</button>
+  </div>
+  <button class="nav-cta" onclick="goPage('ai')">⚡ Get Help</button>
+</nav>
+
+<!-- ============ HOME ============ -->
+<div class="page active" id="page-home">
+
+  <section id="hero" style="padding-top:0;">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-vignette"></div>
+    <div class="hero-inner">
+      <div class="hero-badge">● LIVE — 6,482 mechanics online across India</div>
+      <h1 class="hero-title">Roadside assistance,<br>reimagined with <span class="g">AI.</span></h1>
+      <p class="hero-sub">Breakdowns happen unexpectedly. GetMech diagnoses vehicle issues using AI — and if the issue can't be solved instantly, we connect you with the nearest trusted mechanic, tow truck, fuel delivery, battery support, or ambulance in real time.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="goPage('ai')">Get Help Now →</button>
+        <button class="btn btn-ghost" onclick="goPage('network')">▶ Watch Demo</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num"><span>10</span> min</div><div class="label">AVG. RESPONSE TIME (DEMO)</div></div>
+        <div class="hero-stat"><div class="num"><span>24</span>×7</div><div class="label">AI DIAGNOSIS & DISPATCH</div></div>
+        <div class="hero-stat"><div class="num"><span>6M+</span></div><div class="label">ANNUAL BREAKDOWNS (INDIA, ILLUSTRATIVE)</div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee-wrap">
+    <div class="marquee">
+      <span>AI DIAGNOSIS</span><span><b>—</b></span><span>TOW TRUCK</span><span><b>—</b></span><span>FUEL DELIVERY</span><span><b>—</b></span><span>BATTERY JUMPSTART</span><span><b>—</b></span><span>TYRE PUNCTURE</span><span><b>—</b></span><span>AMBULANCE</span><span><b>—</b></span><span>EMERGENCY SOS</span><span><b>—</b></span>
+      <span>AI DIAGNOSIS</span><span><b>—</b></span><span>TOW TRUCK</span><span><b>—</b></span><span>FUEL DELIVERY</span><span><b>—</b></span><span>BATTERY JUMPSTART</span><span><b>—</b></span><span>TYRE PUNCTURE</span><span><b>—</b></span><span>AMBULANCE</span><span><b>—</b></span><span>EMERGENCY SOS</span><span><b>—</b></span>
+    </div>
+  </div>
+
+  <section>
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Reality on the road</div>
+        <h2>Every breakdown has a different story.</h2>
+        <p>GetMech is built for the moment things go wrong — wherever, whenever, whoever you are.</p>
+      </div>
+      <div class="scenario-scroll" id="scenario-scroll"></div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">How it works</div>
+        <h2>From breakdown to back-on-track.</h2>
+      </div>
+      <div class="flow" id="flow-steps"></div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="container">
+      <div class="two-col">
+        <div>
+          <div class="eyebrow">Live dispatch</div>
+          <h2 style="font-size:clamp(26px,3.4vw,38px); font-weight:600; margin-top:14px;">See help arrive, in real time.</h2>
+          <p style="color:var(--muted); margin-top:16px; line-height:1.7;">The moment GetMech dispatches a mechanic, you get a live map, a running ETA, and a direct line to the person coming to help — no guesswork, no cold calls.</p>
+          <button class="btn btn-ghost" style="margin-top:26px;" onclick="goPage('network')">Explore the network →</button>
+        </div>
+        <div class="map-wrap" id="home-map"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Everything, dispatched</div>
+        <h2>One tap. Every kind of help.</h2>
+      </div>
+      <div class="grid-4" id="services-grid"></div>
+    </div>
+  </section>
+
+  <div class="center-cta">
+    <div class="eyebrow" style="justify-content:center;">Ready when you are</div>
+    <h2>Stuck on the road? Help is 10 minutes away.</h2>
+    <button class="btn btn-primary" onclick="goPage('ai')">Talk to the AI Assistant →</button>
+  </div>
+</div>
+
+<!-- ============ ABOUT ============ -->
+<div class="page" id="page-about">
+  <div class="page-hero">
+    <div class="eyebrow">About GetMech</div>
+    <h1>Building the safety net every driver deserves.</h1>
+    <p>We started GetMech because roadside breakdowns in India are common, stressful, and badly served — slow response times, no price transparency, and no way to know who's actually coming to help.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container two-col">
+      <div class="glass" style="padding:36px;">
+        <div class="eyebrow">Our mission</div>
+        <h3 style="font-size:24px; margin-top:12px; font-weight:600;">Make every road safer, one breakdown at a time.</h3>
+        <p style="color:var(--muted); margin-top:16px; line-height:1.7;">GetMech is an AI-powered roadside assistance platform that diagnoses vehicle issues in seconds and connects stranded drivers with the nearest trusted mechanic, tow truck, fuel delivery, battery support, or ambulance — with transparent pricing and live tracking throughout.</p>
+      </div>
+      <div class="glass" style="padding:36px;">
+        <div class="eyebrow">Our approach</div>
+        <h3 style="font-size:24px; margin-top:12px; font-weight:600;">AI first. Human backup, always.</h3>
+        <p style="color:var(--muted); margin-top:16px; line-height:1.7;">Every request starts with our AI assistant, which tries to solve simple issues instantly. When it can't, a verified mechanic or emergency service is automatically dispatched — so no one is ever left waiting on a hunch.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Why GetMech</div><h2>Built differently, on purpose.</h2></div>
+      <div class="grid-3" id="why-grid"></div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">The team</div><h2>Founders, engineers, and operators.</h2>
+      <p>Team profiles below are illustrative placeholders for this prototype.</p></div>
+      <div class="grid-4" id="team-grid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ FEATURES ============ -->
+<div class="page" id="page-features">
+  <div class="page-hero">
+    <div class="eyebrow">Product</div>
+    <h1>Everything you need, none of the panic.</h1>
+    <p>A full toolkit for the worst moment of your drive — designed to feel calm, fast, and completely in your control.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container">
+      <div class="grid-3" id="features-grid"></div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Under the hood</div><h2>Premium hardware &amp; scene showcase.</h2>
+      <p>Illustrative previews of the 3D assets used across the product — car, mechanic, garage, and tow truck models.</p></div>
+      <div class="grid-4" id="showcase-grid"></div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Tech stack</div><h2>Built on a modern, production-grade stack.</h2></div>
+      <div style="display:flex; flex-wrap:wrap; gap:0;" id="stack-pills"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ AI ASSISTANT ============ -->
+<div class="page" id="page-ai">
+  <div class="page-hero" style="text-align:center;">
+    <div class="eyebrow" style="justify-content:center;">AI Assistant</div>
+    <h1 style="margin:14px auto 0; ">Try the diagnosis flow.</h1>
+    <p style="margin:18px auto 0;">A working preview of how GetMech's AI talks a driver through a breakdown — click through the demo below.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container">
+      <div class="chat-shell glass">
+        <div class="chat-head">
+          <div class="chat-avatar">G</div>
+          <div>
+            <div style="font-weight:600; font-size:14.5px;">GetMech AI Assistant</div>
+            <div style="font-size:12px; color:var(--neon);">● Online — diagnosing in real time</div>
+          </div>
+        </div>
+        <div class="chat-body" id="chat-body"></div>
+        <div class="chat-options" id="chat-options"></div>
+      </div>
+      <div style="text-align:center; margin-top:22px;">
+        <button class="btn btn-ghost" onclick="restartChat()">↺ Restart demo</button>
+      </div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">What it can diagnose</div><h2>Trained on real breakdown patterns.</h2></div>
+      <div class="grid-4" id="ai-caps"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ NETWORK ============ -->
+<div class="page" id="page-network">
+  <div class="page-hero">
+    <div class="eyebrow">Mechanic Network</div>
+    <h1>Verified help, always nearby.</h1>
+    <p>Every mechanic, garage, and tow operator on GetMech is background-checked and rated — so dispatch means trust, not a gamble.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container two-col">
+      <div class="map-wrap" id="network-map" style="height:520px;"></div>
+      <div>
+        <div class="eyebrow">Nearest available</div>
+        <div id="mech-list" style="margin-top:16px; display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">For garages</div><h2>Join the network. Get more jobs.</h2></div>
+      <div class="grid-3" id="garage-grid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ PRICING ============ -->
+<div class="page" id="page-pricing">
+  <div class="page-hero" style="text-align:center;">
+    <div class="eyebrow" style="justify-content:center;">Pricing</div>
+    <h1 style="margin:14px auto 0;">Simple plans. No surprise bills.</h1>
+    <p style="margin:18px auto 0;">Illustrative pricing for this prototype — final pricing subject to city and service type.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container">
+      <div class="grid-3" id="pricing-grid"></div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">FAQ</div><h2>Common questions.</h2></div>
+      <div id="faq-list" style="max-width:760px;"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ BUSINESS ============ -->
+<div class="page" id="page-business">
+  <div class="page-hero">
+    <div class="eyebrow">Business Model</div>
+    <h1>A multi-stream revenue engine.</h1>
+    <p>Built on commission, subscriptions, and B2B partnerships — diversified from day one.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container">
+      <div class="grid-3" id="revenue-grid"></div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container two-col">
+      <div>
+        <div class="eyebrow">Roadmap</div>
+        <h2 style="font-size:clamp(24px,3vw,34px); font-weight:600; margin-top:12px;">From idea to Pan-India.</h2>
+      </div>
+      <div class="timeline" id="roadmap-timeline"></div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Revenue outlook</div><h2>Illustrative revenue growth (demo figures).</h2>
+      <p class="disclaimer">Demo values for prototype purposes only — not actual financials.</p></div>
+      <div class="glass" style="padding:36px;">
+        <div class="bar-chart" id="revenue-chart"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ INVESTORS ============ -->
+<div class="page" id="page-investors">
+  <div class="page-hero">
+    <div class="eyebrow">For Investors</div>
+    <h1>A large, underserved market — moving now.</h1>
+    <p class="disclaimer">All figures below are illustrative / demo values for this prototype, not verified market data.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container">
+      <div class="grid-4" id="market-stats"></div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Market opportunity</div><h2>Projected market size, INR Cr (demo).</h2></div>
+      <div class="glass" style="padding:36px;">
+        <div class="bar-chart" id="market-chart"></div>
+      </div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Competitive landscape</div><h2>Why GetMech wins.</h2></div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; min-width:640px;" id="compare-table"></table>
+      </div>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">What people say</div><h2>Sample feedback (demo testimonials).</h2></div>
+      <div class="grid-3" id="testimonial-grid"></div>
+    </div>
+  </section>
+  <div class="center-cta">
+    <div class="eyebrow" style="justify-content:center;">Let's talk</div>
+    <h2>Building the future of roadside assistance — join us.</h2>
+    <button class="btn btn-primary" onclick="goPage('contact')">Contact the team →</button>
+  </div>
+</div>
+
+<!-- ============ CONTACT ============ -->
+<div class="page" id="page-contact">
+  <div class="page-hero">
+    <div class="eyebrow">Contact</div>
+    <h1>Let's get you help — or get in touch.</h1>
+    <p>For partnerships, press, or investment — reach out below.</p>
+  </div>
+  <section class="section-tight">
+    <div class="container two-col">
+      <div class="glass" style="padding:36px;">
+        <div class="form-field"><label>Full name</label><input type="text" placeholder="Your name"></div>
+        <div class="form-field"><label>Email</label><input type="email" placeholder="you@email.com"></div>
+        <div class="form-field"><label>Subject</label><input type="text" placeholder="Partnership, press, investment…"></div>
+        <div class="form-field"><label>Message</label><textarea rows="5" placeholder="Tell us more…"></textarea></div>
+        <button class="btn btn-primary" style="width:100%;" type="button" onclick="alert('Demo prototype — form submission not connected.')">Send message</button>
+      </div>
+      <div>
+        <div class="map-wrap" style="height:280px; margin-bottom:24px;" id="contact-map"></div>
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <div class="glass" style="padding:20px 24px; display:flex; justify-content:space-between; align-items:center;"><span style="color:var(--muted); font-size:13px;">Email</span><span style="font-family:'JetBrains Mono',monospace; font-size:13.5px;">hello@getmech.ai</span></div>
+          <div class="glass" style="padding:20px 24px; display:flex; justify-content:space-between; align-items:center;"><span style="color:var(--muted); font-size:13px;">Emergency line</span><span style="font-family:'JetBrains Mono',monospace; font-size:13.5px; color:var(--neon);">1800-GET-MECH</span></div>
+          <div class="glass" style="padding:20px 24px; display:flex; justify-content:space-between; align-items:center;"><span style="color:var(--muted); font-size:13px;">HQ</span><span style="font-size:13.5px;">Delhi, India</span></div>
+          <div style="display:flex; gap:10px; margin-top:6px;">
+            <a href="#" class="btn-ghost btn" style="padding:10px 16px; font-size:13px;">Twitter / X</a>
+            <a href="#" class="btn-ghost btn" style="padding:10px 16px; font-size:13px;">LinkedIn</a>
+            <a href="#" class="btn-ghost btn" style="padding:10px 16px; font-size:13px;">Instagram</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="foot-top">
+    <div>
+      <div class="logo" onclick="goPage('home')">
+        <svg viewBox="0 0 48 48" fill="none" width="30" height="30">
+          <rect width="48" height="48" rx="12" fill="#7CFF4D"/>
+          <path d="M14 30 L20 30 L22 24 L26 34 L29 20 L32 26 L36 26" stroke="#08090a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div class="logo-text">GET<span>MECH</span></div>
+      </div>
+      <p style="color:var(--muted-2); font-size:13px; margin-top:16px; max-width:260px; line-height:1.6;">AI-powered roadside assistance. Help is just 10 minutes away.</p>
+    </div>
+    <div class="foot-cols">
+      <div class="foot-col"><h6>Product</h6><a onclick="goPage('features')">Features</a><a onclick="goPage('ai')">AI Assistant</a><a onclick="goPage('network')">Network</a><a onclick="goPage('pricing')">Pricing</a></div>
+      <div class="foot-col"><h6>Company</h6><a onclick="goPage('about')">About</a><a onclick="goPage('investors')">Investors</a><a onclick="goPage('business')">Business</a><a onclick="goPage('contact')">Contact</a></div>
+      <div class="foot-col"><h6>Legal</h6><a>Privacy Policy</a><a>Terms of Service</a><a>Cookie Policy</a></div>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2026 GetMech. Prototype for demonstration purposes — all data illustrative.</span>
+    <span>Made for YC Demo Day, ideathons &amp; investor previews.</span>
+  </div>
+</footer>
+
+<script>
+/* ---------------- Navigation ---------------- */
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('#nav-links button').forEach(b=>b.classList.toggle('active', b.dataset.page===id));
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+/* ---------------- Three.js hero background ---------------- */
+(function(){
+  const canvas = document.getElementById('hero-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.set(0,0,60);
+  function resize(){
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const count = 260;
+  const positions = new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+    positions[i*3] = (Math.random()-0.5)*160;
+    positions[i*3+1] = (Math.random()-0.5)*90;
+    positions[i*3+2] = (Math.random()-0.5)*80;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  const mat = new THREE.PointsMaterial({color:0x7cff4d, size:1.6, transparent:true, opacity:0.65});
+  const points = new THREE.Points(geo, mat);
+  scene.add(points);
+
+  const lineGeo = new THREE.BufferGeometry();
+  const linePos = [];
+  for(let i=0;i<70;i++){
+    const a = Math.floor(Math.random()*count);
+    const b = Math.floor(Math.random()*count);
+    linePos.push(positions[a*3],positions[a*3+1],positions[a*3+2], positions[b*3],positions[b*3+1],positions[b*3+2]);
+  }
+  lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePos,3));
+  const lineMat = new THREE.LineBasicMaterial({color:0x2d5c1f, transparent:true, opacity:0.25});
+  const lines = new THREE.LineSegments(lineGeo, lineMat);
+  scene.add(lines);
+
+  let mouseX=0, mouseY=0;
+  window.addEventListener('mousemove', e=>{
+    mouseX = (e.clientX/window.innerWidth - 0.5);
+    mouseY = (e.clientY/window.innerHeight - 0.5);
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    points.rotation.y += 0.0009;
+    lines.rotation.y += 0.0009;
+    points.rotation.x += 0.0002;
+    lines.rotation.x += 0.0002;
+    camera.position.x += (mouseX*14 - camera.position.x)*0.02;
+    camera.position.y += (-mouseY*10 - camera.position.y)*0.02;
+    camera.lookAt(0,0,0);
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ---------------- GSAP scroll reveals ---------------- */
+gsap.registerPlugin(ScrollTrigger);
+window.addEventListener('load', ()=>{
+  gsap.utils.toArray('.glass, .feature-card, .scenario-card, .flow-step, .price-card, .team-card, .testi-card').forEach(el=>{
+    gsap.fromTo(el, {opacity:0, y:24}, {
+      opacity:1, y:0, duration:.7, ease:'power2.out',
+      scrollTrigger:{trigger:el, start:'top 92%'}
+    });
+  });
+  gsap.fromTo('.hero-inner > *', {opacity:0, y:20}, {opacity:1, y:0, duration:.8, stagger:0.12, ease:'power2.out', delay:0.2});
+});
+
+/* ---------------- Content data & render ---------------- */
+const scenarios = [
+  {icon:'🌧️', tag:'Night · Rain', title:'Highway breakdown after dark', bg:'#0f1613'},
+  {icon:'🔋', tag:'Common', title:'Dead battery, no jumper cables', bg:'#12140f'},
+  {icon:'🛞', tag:'Common', title:'Tyre puncture, no spare', bg:'#0f1416'},
+  {icon:'🌡️', tag:'Engine', title:'Engine overheating on a climb', bg:'#161010'},
+  {icon:'⛽', tag:'Fuel', title:'Ran out of fuel, remote stretch', bg:'#131512'},
+  {icon:'🚧', tag:'Emergency', title:'Minor accident, need assistance', bg:'#150f10'},
+  {icon:'👩', tag:'Safety', title:'Woman travelling alone at night', bg:'#0f1215'},
+  {icon:'👨‍👩‍👧', tag:'Family', title:'Family stranded with kids', bg:'#111512'},
+  {icon:'🚛', tag:'Fleet', title:'Truck breakdown mid-route', bg:'#121213'},
+  {icon:'🏍️', tag:'Two-wheeler', title:'Bike breakdown on a highway', bg:'#0f1311'},
+];
+document.getElementById('scenario-scroll').innerHTML = scenarios.map(s=>`
+  <div class="scenario-card glass" style="background:${s.bg};">
+    <div class="icon">${s.icon}</div>
+    <span class="tag">${s.tag}</span>
+    <h4>${s.title}</h4>
+  </div>`).join('');
+
+const flow = [
+  {n:'01',t:'Vehicle breaks down',d:'Driver opens the GetMech app from anywhere.'},
+  {n:'02',t:'AI diagnosis',d:'The assistant asks a few quick questions to identify the issue.'},
+  {n:'03',t:'Issue solved — or not',d:'Simple problems get an instant fix. Others move to dispatch.'},
+  {n:'04',t:'Nearest mechanic assigned',d:'A verified mechanic or service is matched and notified.'},
+  {n:'05',t:'Live tracking',d:'Driver sees real-time ETA and location of help arriving.'},
+  {n:'06',t:'Problem fixed',d:'Job closed, transparent invoice, rate the experience.'},
+];
+document.getElementById('flow-steps').innerHTML = flow.map((f,i)=>`
+  <div class="flow-step">
+    <span class="flow-num">${f.n}</span>
+    <h5>${f.t}</h5>
+    <p>${f.d}</p>
+    ${i<flow.length-1?'<span class="flow-arrow">→</span>':''}
+  </div>`).join('');
+
+const services = [
+  ['🤖','AI Diagnosis'],['🔧','Mechanic Dispatch'],['🚛','Tow Truck'],['⛽','Fuel Delivery'],
+  ['🔋','Battery Jump Start'],['🛞','Tyre Puncture'],['🚧','Accident Assistance'],['🚑','Ambulance'],
+  ['🆘','Emergency SOS'],['📄','Insurance Support'],['⚡','EV Support'],['📸','Photo Diagnosis'],
+  ['🎙️','Voice Assistant'],['🗣️','Hindi Support'],['🌐','English Support'],['🕐','24×7 Support'],
+];
+document.getElementById('services-grid').innerHTML = services.map(s=>`
+  <div class="glass feature-card">
+    <div class="feature-icon">${s[0]}</div>
+    <h4>${s[1]}</h4>
+  </div>`).join('');
+
+const whyGrid = [
+  ['🧠','AI-first triage','Most issues get a first attempt at resolution before any human is dispatched.'],
+  ['📍','10-minute promise','Nearest verified mechanic dispatched with a live, honest ETA.'],
+  ['💳','Transparent pricing','Upfront estimates and cashless payment — no roadside haggling.'],
+  ['✅','Verified network','Every garage and mechanic is background-checked and rated.'],
+  ['🌍','Built for every road','From city streets to remote highways, day or night.'],
+  ['🤝','One platform, every service','Mechanic, tow, fuel, battery, and ambulance — one number to call.'],
+];
+document.getElementById('why-grid').innerHTML = whyGrid.map(w=>`
+  <div class="glass feature-card"><div class="feature-icon">${w[0]}</div><h4>${w[1]}</h4><p>${w[2]}</p></div>`).join('');
+
+const team = [
+  ['AK','Founder & CEO'],['RS','Engineering Lead'],['NP','AI / ML Lead'],['SV','Operations'],
+  ['MJ','Business & Growth'],['DK','Advisor — Mobility'],['TT','Advisor — Fintech'],['LB','Advisor — Insurance'],
+];
+document.getElementById('team-grid').innerHTML = team.map(t=>`
+  <div class="glass team-card"><div class="team-avatar">${t[0]}</div><h5>${t[0]} — Sample Name</h5><div class="role">${t[1]}</div></div>`).join('');
+
+const features = [
+  ['🩺','AI Vehicle Diagnosis','Conversational diagnosis engine trained on common breakdown patterns.'],
+  ['📷','Photo Diagnosis','Snap a photo of a warning light or part for instant AI analysis.'],
+  ['🗺️','Live Mechanic Tracking','Real-time map view of the assigned mechanic en route.'],
+  ['💬','Voice Assistant','Hands-free help in emergencies — speak instead of typing.'],
+  ['🌐','Hindi & English Support','Full support in both languages, more coming soon.'],
+  ['🆘','One-tap Emergency SOS','Instantly alert emergency contacts and dispatch ambulance if needed.'],
+  ['💳','Cashless Payments','Transparent, pre-shown pricing with in-app payment.'],
+  ['📄','Insurance Integration','Auto-generated reports compatible with major insurers.'],
+  ['⚡','EV Roadside Support','Battery diagnostics and charge-assist for electric vehicles.'],
+];
+document.getElementById('features-grid').innerHTML = features.map(f=>`
+  <div class="glass feature-card"><div class="feature-icon">${f[0]}</div><h4>${f[1]}</h4><p>${f[2]}</p></div>`).join('');
+
+const showcase = [['🚗','Car Model'],['🏍️','Bike Model'],['🚛','Tow Truck'],['🧑‍🔧','Mechanic Avatar'],['🏚️','Garage Scene'],['🔋','Battery Unit'],['⛽','Fuel Can'],['🚑','Ambulance']];
+document.getElementById('showcase-grid').innerHTML = showcase.map(s=>`
+  <div class="glass" style="padding:30px; text-align:center;"><div style="font-size:38px; margin-bottom:12px;">${s[0]}</div><div style="font-size:13px; color:var(--muted); font-family:'JetBrains Mono',monospace;">${s[1]}</div></div>`).join('');
+
+const stack = ['Next.js','React','TypeScript','TailwindCSS','Framer Motion','GSAP','Three.js','Spline','Firebase','Google Maps','OpenAI API*','Node.js','NestJS','PostgreSQL','Razorpay*'];
+document.getElementById('stack-pills').innerHTML = stack.map(s=>`<span class="tag-pill">${s}</span>`).join('') + `<div class="disclaimer" style="width:100%; margin-top:14px;">*Placeholder integrations for prototype purposes.</div>`;
+
+/* ---------------- Live map generator ---------------- */
+function renderMap(elId, {you, mech, eta, dist}){
+  const el = document.getElementById(elId);
+  el.innerHTML = `
+    <div class="map-grid"></div>
+    <svg class="route-line" style="position:absolute; inset:0; width:100%; height:100%;">
+      <path d="M ${you.x}% ${you.y}% Q ${(you.x+mech.x)/2}% ${Math.min(you.y,mech.y)-14}%, ${mech.x}% ${mech.y}%" class="route-line" id="${elId}-path"/>
+    </svg>
+    <div class="pin you" style="left:${you.x}%; top:${you.y}%;"><div class="pin-dot"></div><div class="pin-label">You</div></div>
+    <div class="pin mech" style="left:${mech.x}%; top:${mech.y}%;"><div class="pin-dot"></div><div class="pin-label">Ravi Kumar · ★4.8</div></div>
+    <div class="map-hud">
+      <div class="hud-card glass"><div class="l">ETA</div><div class="v">${eta}</div></div>
+      <div class="hud-card glass"><div class="l">Distance</div><div class="v">${dist}</div></div>
+      <div class="hud-card glass"><div class="l">Status</div><div class="v" style="color:var(--neon); font-size:15px;">● En route</div></div>
+    </div>`;
+}
+renderMap('home-map', {you:{x:30,y:65}, mech:{x:68,y:30}, eta:'08:45', dist:'2.1 km'});
+renderMap('network-map', {you:{x:35,y:60}, mech:{x:70,y:25}, eta:'06:12', dist:'1.4 km'});
+renderMap('contact-map', {you:{x:40,y:60}, mech:{x:65,y:35}, eta:'—', dist:'—'});
+
+const mechs = [
+  ['Ravi Kumar','★4.8','Battery, General','1.4 km','06 min'],
+  ['Suresh Auto Works','★4.6','Tyre, Tow','2.8 km','11 min'],
+  ['Delhi Fuel Express','★4.9','Fuel Delivery','3.1 km','13 min'],
+  ['QuickFix Garage','★4.7','Engine, Diagnostics','4.0 km','16 min'],
+];
+document.getElementById('mech-list').innerHTML = mechs.map(m=>`
+  <div class="glass" style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+    <div><div style="font-weight:600; font-size:14.5px;">${m[0]}</div><div style="font-size:12px; color:var(--muted); margin-top:3px;">${m[1]} · ${m[2]}</div></div>
+    <div style="text-align:right;"><div style="font-size:13px; color:var(--neon); font-family:'JetBrains Mono',monospace;">${m[4]}</div><div style="font-size:11.5px; color:var(--muted-2);">${m[3]}</div></div>
+  </div>`).join('');
+
+const garage = [
+  ['📈','More jobs, zero marketing spend','Get matched with nearby breakdowns automatically.'],
+  ['💰','Transparent payouts','Weekly settlements with a clear commission structure.'],
+  ['⭐','Build your reputation','Ratings and reviews that bring repeat, trusted business.'],
+];
+document.getElementById('garage-grid').innerHTML = garage.map(g=>`
+  <div class="glass feature-card"><div class="feature-icon">${g[0]}</div><h4>${g[1]}</h4><p>${g[2]}</p></div>`).join('');
+
+/* ---------------- AI chat demo ---------------- */
+const chatBody = document.getElementById('chat-body');
+const chatOptions = document.getElementById('chat-options');
+let chatStep = 0;
+const chatScript = [
+  {ai:"Hi, I'm the GetMech AI Assistant. What's going on with your vehicle?", opts:[["My car won't start", 1]]},
+  {ai:"Got it. Is your battery warning light on the dashboard on?", opts:[["Yes, it's on",2],["No / not sure",3]]},
+  {ai:"That points to a weak or dead battery. Do you hear a clicking sound when you turn the key?", opts:[["Yes, clicking",4],["No sound at all",5]]},
+  {ai:"Okay — could still be electrical. Any smoke or burning smell?", opts:[["No smoke",6],["Yes, smoke",7]]},
+  {ai:"That clicking usually confirms a weak battery. Try switching off all lights and restarting — did that work?", opts:[["It worked!",8],["Still won't start",9]]},
+  {ai:"Understood. That's often a starter motor or major electrical fault — not a quick fix from here.", opts:[["Dispatch a mechanic",9]]},
+  {ai:"Good — no fire risk. This looks like a battery or starter issue best handled in person.", opts:[["Dispatch a mechanic",9]]},
+  {ai:"⚠️ Please move a safe distance away — this needs a technician immediately.", opts:[["Dispatch emergency help",9]]},
+  {ai:"🎉 Great — glad that fixed it! I've logged this session in case it happens again. Drive safe!", opts:[["Restart demo","restart"]]},
+  {ai:"No problem. I'm connecting you with Ravi Kumar (★4.8), 1.4 km away — dispatching now.", opts:[["See live tracking","network"]]},
+];
+function pushBubble(text, who){
+  const b = document.createElement('div');
+  b.className = 'bubble '+who;
+  b.textContent = text;
+  chatBody.appendChild(b);
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+function showTyping(cb){
+  const t = document.createElement('div');
+  t.className = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  chatBody.appendChild(t);
+  chatBody.scrollTop = chatBody.scrollHeight;
+  setTimeout(()=>{ t.remove(); cb(); }, 700);
+}
+function renderChatStep(i){
+  chatStep = i;
+  const step = chatScript[i];
+  showTyping(()=>{
+    pushBubble(step.ai, 'ai');
+    chatOptions.innerHTML = '';
+    step.opts.forEach(o=>{
+      const btn = document.createElement('button');
+      btn.className = 'chat-opt';
+      btn.textContent = o[0];
+      btn.onclick = ()=>{
+        pushBubble(o[0], 'user');
+        chatOptions.innerHTML = '';
+        if(o[1] === 'restart'){ setTimeout(restartChat, 500); }
+        else if(o[1] === 'network'){ setTimeout(()=>goPage('network'), 500); }
+        else { setTimeout(()=>renderChatStep(o[1]), 500); }
+      };
+      chatOptions.appendChild(btn);
+    });
+  });
+}
+function restartChat(){
+  chatBody.innerHTML = '';
+  chatOptions.innerHTML = '';
+  renderChatStep(0);
+}
+restartChat();
+
+const aiCaps = [
+  ['🔋','Battery & electrical faults'],['🌡️','Overheating engines'],['🛞','Tyre & puncture issues'],['⛽','Fuel-related problems'],
+  ['🔧','Starter motor faults'],['💨','Smoke / burning smell'],['🚨','Warning light interpretation'],['🔊','Unusual engine sounds'],
+];
+document.getElementById('ai-caps').innerHTML = aiCaps.map(c=>`
+  <div class="glass" style="padding:24px; text-align:center;"><div style="font-size:28px; margin-bottom:10px;">${c[0]}</div><div style="font-size:13px; color:var(--muted);">${c[1]}</div></div>`).join('');
+
+/* ---------------- Pricing ---------------- */
+const plans = [
+  {name:'Pay As You Go', price:'₹0', sub:'/month', hl:false, feats:['AI diagnosis, unlimited','Pay per dispatch','Standard response time','In-app support']},
+  {name:'GetMech Premium', price:'₹299', sub:'/month', hl:true, feats:['Priority dispatch','2 free AI diagnoses / mo','24×7 phone support','10% off all services','Free roadside inspection']},
+  {name:'Fleet & Enterprise', price:'Custom', sub:'', hl:false, feats:['Multi-vehicle dashboard','Dedicated account manager','Volume-based pricing','API access & reporting']},
+];
+document.getElementById('pricing-grid').innerHTML = plans.map(p=>`
+  <div class="glass price-card ${p.hl?'hl':''}">
+    ${p.hl?'<div class="badge">MOST POPULAR</div>':''}
+    <div style="font-weight:600; font-size:15px;">${p.name}</div>
+    <div class="price-amt">${p.price}<span>${p.sub}</span></div>
+    <ul class="price-list">${p.feats.map(f=>`<li>${f}</li>`).join('')}</ul>
+    <button class="btn ${p.hl?'btn-primary':'btn-ghost'}" style="width:100%;">Get Started</button>
+  </div>`).join('');
+
+const faqs = [
+  ['How fast is the average response time?','Our demo target is around 10 minutes in dense urban areas; actual time varies with location, traffic, and mechanic availability.'],
+  ['Is the AI diagnosis accurate?','The assistant helps triage common issues and gives an educated first read — for anything uncertain, a verified mechanic is always dispatched.'],
+  ['How are mechanics verified?','Every partner undergoes a background and document check before onboarding, plus ongoing rating-based quality monitoring.'],
+  ['What payment methods are supported?','Cashless in-app payment is supported, with pricing shown upfront before any service is confirmed.'],
+  ['Does GetMech work outside cities?','Coverage starts in major metro areas during pilot, expanding along highways and tier-2 cities per our roadmap.'],
+];
+document.getElementById('faq-list').innerHTML = faqs.map((f,i)=>`
+  <div class="faq-item" id="faq-${i}">
+    <div class="faq-q" onclick="toggleFaq(${i})"><span>${f[0]}</span><span class="plus">+</span></div>
+    <div class="faq-a"><p>${f[1]}</p></div>
+  </div>`).join('');
+function toggleFaq(i){
+  const item = document.getElementById('faq-'+i);
+  const ans = item.querySelector('.faq-a');
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(f=>{f.classList.remove('open'); f.querySelector('.faq-a').style.maxHeight=null;});
+  if(!isOpen){ item.classList.add('open'); ans.style.maxHeight = ans.scrollHeight+'px'; }
+}
+
+/* ---------------- Business ---------------- */
+const revenue = [
+  ['💼','Commission per job','A percentage fee on every completed mechanic/tow/fuel dispatch.'],
+  ['⭐','Premium membership','Monthly subscription for priority dispatch and discounts.'],
+  ['🚚','Fleet subscriptions','Recurring plans for logistics & delivery fleets.'],
+  ['🏪','Garage subscriptions','Paid tiers for garages to get featured & prioritized leads.'],
+  ['🛡️','Insurance partnerships','Referral & integration revenue with insurers.'],
+  ['🏢','Enterprise plans','Custom contracts for large corporate & fleet clients.'],
+];
+document.getElementById('revenue-grid').innerHTML = revenue.map(r=>`
+  <div class="glass feature-card"><div class="feature-icon">${r[0]}</div><h4>${r[1]}</h4><p>${r[2]}</p></div>`).join('');
+
+const roadmap = [
+  ['Phase 1 · MVP','0–2 months','AI assistant, request & dispatch flow, live payments.'],
+  ['Phase 2 · Pilot','2–4 months','Garage onboarding, ratings & reviews, offers & pricing.'],
+  ['Phase 3 · Scale','4–8 months','More cities, additional services, insurance tie-ups.'],
+  ['Phase 4 · Leader','8–12+ months','Pan-India expansion, EV assistance, predictive AI.'],
+];
+document.getElementById('roadmap-timeline').innerHTML = roadmap.map(r=>`
+  <div class="tl-item"><div class="tl-dot"></div><span class="when">${r[1]}</span><h5>${r[0]}</h5><p>${r[2]}</p></div>`).join('');
+
+function renderBars(elId, data, prefix){
+  const max = Math.max(...data.map(d=>d.v));
+  document.getElementById(elId).innerHTML = data.map(d=>`
+    <div class="bar-col">
+      <div class="bar" style="height:${(d.v/max*100)}%;"><span class="bar-val">${prefix}${d.v}</span></div>
+      <span class="bar-label">${d.l}</span>
+    </div>`).join('');
+}
+renderBars('revenue-chart', [
+  {l:'Y1',v:1.2},{l:'Y2',v:4.5},{l:'Y3',v:12},{l:'Y4',v:28},{l:'Y5',v:52}
+], '₹');
+renderBars('market-chart', [
+  {l:'2023',v:1450},{l:'2024',v:1800},{l:'2025',v:2200},{l:'2026',v:2800},{l:'2027',v:3400},{l:'2028',v:4000}
+], '');
+
+/* ---------------- Investors ---------------- */
+const marketStats = [
+  ['6M+','Vehicles breakdown yearly (India, illustrative)'],
+  ['70%','Breakdowns on highways / long routes (demo)'],
+  ['45–60 min','Avg. response time, current market (demo)'],
+  ['90%','Users unsatisfied with existing options (demo)'],
+];
+document.getElementById('market-stats').innerHTML = marketStats.map(m=>`
+  <div class="glass" style="padding:26px;"><div style="font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; color:var(--neon);">${m[0]}</div><div style="font-size:13px; color:var(--muted); margin-top:8px;">${m[1]}</div></div>`).join('') +
+  `<div class="disclaimer" style="grid-column:1/-1;">Sources: illustrative, modeled after public reports (MoRTH, NHAI, SIAM) — not verified figures.</div>`;
+
+const compareRows = [
+  ['Feature','GetMech','Traditional garages','General ride-hailing'],
+  ['AI diagnosis','✅','❌','❌'],
+  ['Verified mechanic network','✅','⚠️ Varies','❌'],
+  ['Live tracking & ETA','✅','❌','✅'],
+  ['Transparent pricing','✅','⚠️ Varies','✅'],
+  ['24×7 emergency dispatch','✅','⚠️ Limited','❌'],
+];
+document.getElementById('compare-table').innerHTML = compareRows.map((r,i)=>`
+  <tr style="border-bottom:1px solid var(--line);">
+    ${r.map((c,j)=>`<td style="padding:14px 16px; font-size:13.5px; ${i===0?'color:var(--muted-2); font-family:JetBrains Mono,monospace; font-size:11.5px; text-transform:uppercase;':''} ${j===1&&i>0?'color:var(--neon); font-weight:600;':''}">${c}</td>`).join('')}
+  </tr>`).join('');
+
+const testimonials = [
+  ["GetMech's AI actually talked me through restarting my car — didn't even need a mechanic.", 'A.S.', 'Car owner, Delhi'],
+  ["The live tracking made a stressful night breakdown feel manageable.", 'R.K.', 'Fleet manager'],
+  ["Onboarding my garage took minutes, and the jobs started coming in fast.", 'M.P.', 'Garage partner'],
+];
+document.getElementById('testimonial-grid').innerHTML = testimonials.map(t=>`
+  <div class="glass testi-card"><span class="testi-tag">Sample testimonial</span><p>"${t[0]}"</p>
+    <div class="testi-who"><div class="testi-avatar">${t[1].split('.')[0]}</div><div><div class="name">${t[1]}</div><div class="role">${t[2]}</div></div></div>
+  </div>`).join('');
+</script>
+</body>
+</html>
